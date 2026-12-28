@@ -4,6 +4,9 @@ const nextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  outputFileTracingIncludes: {
+    "/api/**/*": ["./src/generated/prisma/**/*"],
+  },
   reactCompiler: true,
   turbopack: {
     rules: {
