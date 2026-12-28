@@ -52,7 +52,7 @@ export async function POST(request) {
     }
 
     const otp = Math.floor(1000 + Math.random() * 9000).toString();
-    saveOtp(email, otp);
+    await saveOtp(email, otp);
 
     const resend = new Resend(apiKey);
     const fromEmail =

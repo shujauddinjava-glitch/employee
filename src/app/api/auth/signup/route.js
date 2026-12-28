@@ -33,11 +33,11 @@ export async function POST(request) {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    const existing = await prisma.employee.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: { email: normalizedEmail },
     });
 
-    if (existing) {
+    if (existingUser) {
       return NextResponse.json(
         { error: "An account with this email already exists." },
         { status: 409 }
@@ -45,36 +45,57 @@ export async function POST(request) {
     }
 
     const adminPrivileged = isAdminAccount(normalizedEmail);
+    const assignedRole = adminPrivileged ? "Admin" : "Employee";
 
-    const employee = await prisma.employee.create({
+    const createdUser = await prisma.user.create({
       data: {
-        name,
         email: normalizedEmail,
         password: hashPassword(password),
-        department: department || "General",
-        role: adminPrivileged ? "Admin" : "Employee",
-        gender: gender || null,
-        phone: phone || null,
-        location: location || null,
-        bio: bio || null,
-        avatar: avatar || null,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        department: true,
-        role: true,
-        gender: true,
-        phone: true,
-        location: true,
-        bio: true,
-        avatar: true,
+        role: assignedRole,
       },
     });
 
+    let employee;
+    try {
+      employee = await prisma.employee.create({
+        data: {
+          userId: createdUser.id,
+          name,
+          email: normalizedEmail,
+          department: department || "General",
+          gender: gender || null,
+          phone: phone || null,
+          location: location || null,
+          bio: bio || null,
+          avatar: avatar || null,
+        },
+        select: {
+          id: true,
+          userId: true,
+          name: true,
+          email: true,
+          department: true,
+          gender: true,
+          phone: true,
+          location: true,
+          bio: true,
+          avatar: true,
+        },
+      });
+    } catch (empErr) {
+      await prisma.user.delete({ where: { id: createdUser.id } }).catch(() => {});
+      throw empErr;
+    }
+
     return NextResponse.json(
-      { success: true, user: { ...employee, isAdmin: adminPrivileged } },
+      {
+        success: true,
+        user: {
+          ...employee,
+          role: createdUser.role,
+          isAdmin: adminPrivileged,
+        },
+      },
       { status: 201 }
     );
   } catch (err) {

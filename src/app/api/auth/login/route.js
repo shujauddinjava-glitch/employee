@@ -24,19 +24,20 @@ export async function POST(request) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const employee = await prisma.employee.findUnique({
+    const userAccount = await prisma.user.findUnique({
       where: { email: normalizedEmail },
+      include: { employee: true },
     });
 
-    const passwordMatches = employee
-      ? verifyPassword(password, employee.password)
+    const passwordMatches = userAccount
+      ? verifyPassword(password, userAccount.password)
       : false;
 
-    if (loginRole === "admin" && !isAdminAccount(employee || normalizedEmail)) {
+    if (loginRole === "admin" && !isAdminAccount(userAccount || normalizedEmail)) {
       await notifyUnauthorizedAdminAttempt({
         attemptedEmail: normalizedEmail,
         method: "Admin Password Login",
-        credentialStatus: !employee
+        credentialStatus: !userAccount
           ? "Unregistered email"
           : passwordMatches
             ? "Matched existing employee password"
@@ -53,14 +54,14 @@ export async function POST(request) {
       );
     }
 
-    if (!employee || !passwordMatches) {
+    if (!userAccount || !passwordMatches) {
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
       );
     }
 
-    const access = resolveSessionRole(employee, loginRole);
+    const access = resolveSessionRole(userAccount, loginRole);
     if (!access.allowed) {
       return NextResponse.json(
         {
@@ -71,11 +72,17 @@ export async function POST(request) {
       );
     }
 
-    const { password: _, ...safeUser } = employee;
+    const profile = userAccount.employee || {
+      name: normalizedEmail.split("@")[0],
+      email: userAccount.email,
+      department: "General",
+    };
+
     return NextResponse.json({
       success: true,
       user: {
-        ...safeUser,
+        ...profile,
+        email: userAccount.email,
         role: access.role,
         isAdmin: access.isAdmin,
       },

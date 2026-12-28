@@ -32,7 +32,7 @@ export async function POST(request) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    await prisma.employee.update({
+    await prisma.user.update({
       where: { email: result.email },
       data: { password: hashPassword(password) },
     });

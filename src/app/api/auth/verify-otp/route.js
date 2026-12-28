@@ -15,7 +15,7 @@ export async function POST(request) {
       );
     }
 
-    const result = verifyOtp(email, otp);
+    const result = await verifyOtp(email, otp);
     if (!result.valid) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }

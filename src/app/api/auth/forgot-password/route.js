@@ -15,17 +15,21 @@ export async function POST(request) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const employee = await prisma.employee.findUnique({
+    const userAccount = await prisma.user.findUnique({
       where: { email: normalizedEmail },
-      select: { email: true, name: true },
+      select: { email: true, employee: { select: { name: true } } },
     });
 
-    if (!employee) {
+    if (!userAccount) {
       return NextResponse.json(
         { error: "No account found with this email." },
         { status: 404 }
       );
     }
+    const employee = {
+      email: userAccount.email,
+      name: userAccount.employee?.name || "",
+    };
 
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {

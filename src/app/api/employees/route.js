@@ -5,15 +5,16 @@ import { isAdminAccount } from "@/lib/roles";
 
 const SAFE_SELECT = {
   id: true,
+  userId: true,
   name: true,
   email: true,
   department: true,
-  role: true,
   gender: true,
   phone: true,
   location: true,
   bio: true,
   createdAt: true,
+  user: { select: { role: true } },
 };
 
 function hashPassword(password) {
@@ -28,7 +29,12 @@ export async function GET() {
       select: SAFE_SELECT,
       orderBy: { createdAt: "desc" },
     });
-    return NextResponse.json({ employees });
+    return NextResponse.json({
+      employees: employees.map(({ user, ...emp }) => ({
+        ...emp,
+        role: user?.role || "Employee",
+      })),
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || "Failed to load employees." },
@@ -60,7 +66,7 @@ export async function POST(request) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const existing = await prisma.employee.findUnique({
+    const existing = await prisma.user.findUnique({
       where: { email: normalizedEmail },
     });
     if (existing) {
@@ -70,24 +76,43 @@ export async function POST(request) {
       );
     }
 
-    const employee = await prisma.employee.create({
+    const assignedRole = isAdminAccount(normalizedEmail)
+      ? "Admin"
+      : role || "Employee";
+
+    const createdUser = await prisma.user.create({
       data: {
-        name: name.trim(),
         email: normalizedEmail,
         password: hashPassword(password || "Welcome@123"),
-        department: department || "General",
-        role: isAdminAccount(normalizedEmail)
-          ? "Admin"
-          : role || "Employee",
-        gender: gender || null,
-        phone: phone || null,
-        location: location || null,
-        bio: bio || null,
+        role: assignedRole,
       },
-      select: SAFE_SELECT,
     });
 
-    return NextResponse.json({ employee }, { status: 201 });
+    let employee;
+    try {
+      employee = await prisma.employee.create({
+        data: {
+          userId: createdUser.id,
+          name: name.trim(),
+          email: normalizedEmail,
+          department: department || "General",
+          gender: gender || null,
+          phone: phone || null,
+          location: location || null,
+          bio: bio || null,
+        },
+        select: SAFE_SELECT,
+      });
+    } catch (empErr) {
+      await prisma.user.delete({ where: { id: createdUser.id } }).catch(() => {});
+      throw empErr;
+    }
+
+    const { user: linkedUser, ...empData } = employee;
+    return NextResponse.json(
+      { employee: { ...empData, role: linkedUser?.role || assignedRole } },
+      { status: 201 }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err.message || "Failed to onboard employee." },
@@ -113,7 +138,6 @@ export async function PATCH(request) {
       data: {
         ...(name !== undefined ? { name } : {}),
         ...(department !== undefined ? { department } : {}),
-        ...(role !== undefined ? { role } : {}),
         ...(gender !== undefined ? { gender: gender || null } : {}),
         ...(phone !== undefined ? { phone: phone || null } : {}),
         ...(location !== undefined ? { location: location || null } : {}),
@@ -122,7 +146,17 @@ export async function PATCH(request) {
       select: SAFE_SELECT,
     });
 
-    return NextResponse.json({ employee });
+    if (role !== undefined && employee.userId) {
+      await prisma.user.update({
+        where: { id: employee.userId },
+        data: { role },
+      });
+    }
+
+    const { user: linkedUser, ...empData } = employee;
+    return NextResponse.json({
+      employee: { ...empData, role: role ?? linkedUser?.role ?? "Employee" },
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || "Failed to update employee." },
@@ -142,7 +176,15 @@ export async function DELETE(request) {
       );
     }
 
-    await prisma.employee.delete({ where: { id } });
+    const existing = await prisma.employee.findUnique({
+      where: { id },
+      select: { userId: true },
+    });
+    if (existing?.userId) {
+      await prisma.user.delete({ where: { id: existing.userId } });
+    } else {
+      await prisma.employee.delete({ where: { id } });
+    }
     return NextResponse.json({ success: true });
   } catch (err) {
     return NextResponse.json(
