@@ -4,8 +4,9 @@ const nextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  serverExternalPackages: ["@prisma/client", "prisma"],
   outputFileTracingIncludes: {
-    "/*": ["./src/generated/prisma/**/*"],
+    "/*": ["./node_modules/.prisma/client/**/*"],
   },
   reactCompiler: true,
   turbopack: {
