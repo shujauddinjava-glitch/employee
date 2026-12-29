@@ -233,7 +233,7 @@ export default function EmployeeDashboard({
         </aside>
 
         {/* Main Content */}
-        <main ref={activeSectionRef} className="flex-1 space-y-6 scroll-mt-6">
+        <main className="flex-1 space-y-6">
           <div>
             <h1 className="text-center text-2xl sm:text-3xl font-bold tracking-tight">
               WELCOME @{user.name}
@@ -501,6 +501,7 @@ export default function EmployeeDashboard({
             </div>
           </div>
 
+          <div ref={activeSectionRef} className="scroll-mt-6 space-y-6">
           {activeTab === "attendance" && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className={cardClass}>
@@ -1322,6 +1323,91 @@ export default function EmployeeDashboard({
               </div>
             </div>
           )}
+
+          {activeTab === "tasks" && (
+            <div className={cardClass}>
+              <h2 className="text-lg font-semibold">Tasks &amp; Onboarding</h2>
+              <ul className="mt-4 space-y-2.5 text-sm">
+                {[
+                  { title: "Verify work email with OTP", done: true },
+                  { title: "Complete employee profile", done: profileSaved },
+                  { title: "Review company handbook", done: false },
+                  { title: "Set up team workspace", done: false },
+                ].map((item) => (
+                  <li
+                    key={item.title}
+                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border ${
+                      isDark
+                        ? "bg-slate-800/50 border-white/5"
+                        : "bg-slate-50 border-slate-200"
+                    }`}
+                  >
+                    <span>{item.title}</span>
+                    <span
+                      className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
+                        item.done
+                          ? isDark
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : "bg-emerald-100 text-emerald-700"
+                          : isDark
+                            ? "bg-slate-700 text-slate-300"
+                            : "bg-slate-200 text-slate-600"
+                      }`}
+                    >
+                      {item.done ? "Done" : "Pending"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {activeTab === "settings" && (
+            <div className={`${cardClass} space-y-4`}>
+              <h2 className="text-lg font-semibold">Settings</h2>
+              <div
+                className={`flex items-center justify-between p-4 rounded-xl border ${
+                  isDark
+                    ? "bg-slate-800/50 border-white/5"
+                    : "bg-slate-50 border-slate-200"
+                }`}
+              >
+                <div>
+                  <p className="text-sm font-medium">Appearance</p>
+                  <p
+                    className={`text-xs mt-0.5 ${
+                      isDark ? "text-slate-400" : "text-slate-500"
+                    }`}
+                  >
+                    Switch between Light and Dark mode
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium border cursor-pointer ${
+                    isDark
+                      ? "bg-slate-900 border-white/15 text-slate-200"
+                      : "bg-white border-slate-300 text-slate-700"
+                  }`}
+                >
+                  <span>{isDark ? "☀️" : "🌙"}</span>
+                  <span>{isDark ? "Dark Mode" : "Light Mode"}</span>
+                </button>
+              </div>
+              <div
+                className={`p-4 rounded-xl border text-xs ${
+                  isDark
+                    ? "bg-slate-800/50 border-white/5 text-slate-300"
+                    : "bg-slate-50 border-slate-200 text-slate-600"
+                }`}
+              >
+                Signed in as {user.name} ({user.email}) · {user.role || "Employee"} ·{" "}
+                {user.department}
+              </div>
+            </div>
+          )}
+          </div>
         </main>
       </div>
     </div>
