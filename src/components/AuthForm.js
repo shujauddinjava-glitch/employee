@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import EmployeeHubLogo from "@/components/EmployeeHubLogo";
 import {
   loginUser,
+  resetPassword,
   sendOtp,
   signupUser,
   verifyOtp,
@@ -20,6 +21,10 @@ export default function AuthForm({ isDark, onAuthenticated }) {
   const [status, setStatus] = useState(null);   //success or error 
   const [otpStep, setOtpStep] = useState(false);   //step of signup
   const [resetOtpStep, setResetOtpStep] = useState(false);   //step for forgot
+  const [resetPasswordStep, setResetPasswordStep] = useState(false);
+  const [resetToken, setResetToken] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [forgotOptions, setForgotOptions] = useState(false);    // show forgot opt
   const [otp, setOtp] = useState("");    //4digit 
   const [loading, setLoading] = useState(false);    //loading verify otp api call
@@ -59,6 +64,10 @@ export default function AuthForm({ isDark, onAuthenticated }) {
     setShowPassword(false);
     setOtpStep(false);
     setResetOtpStep(false);
+    setResetPasswordStep(false);
+    setResetToken("");
+    setNewPassword("");
+    setConfirmNewPassword("");
     setForgotOptions(false);
     setOtp("");
   };
@@ -86,23 +95,66 @@ export default function AuthForm({ isDark, onAuthenticated }) {
     e.preventDefault();
 
     if (mode === "signin") {
+      if (resetPasswordStep) {
+        if (newPassword.length < 6) {
+          setStatus({
+            type: "error",
+            message: "New password must be at least 6 characters.",
+          });
+          return;
+        }
+        if (newPassword !== confirmNewPassword) {
+          setStatus({
+            type: "error",
+            message: "Passwords do not match.",
+          });
+          return;
+        }
+        setLoading(true);
+        setStatus(null);
+        try {
+          await resetPassword({ token: resetToken, password: newPassword });
+          const data = await loginUser({
+            email: form.email,
+            password: newPassword,
+          });
+          const nextUser = {
+            ...data.user,
+            role: loginRole === "admin" ? "Admin" : data.user.role || "Employee",
+          };
+          onAuthenticated(nextUser);
+          setResetPasswordStep(false);
+          setResetToken("");
+          setNewPassword("");
+          setConfirmNewPassword("");
+        } catch (err) {
+          setStatus({
+            type: "error",
+            message: err.message || "Failed to reset password.",
+          });
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
+
       if (resetOtpStep) {
         setLoading(true);
         setStatus(null);
         try {
-          await verifyOtp({ email: form.email, otp });
-          const nextUser = {
-            name: form.email.split("@")[0],
+          const data = await verifyOtp({
             email: form.email,
-            department: loginRole === "admin" ? "Administration" : "General",
-            role: loginRole === "admin" ? "Admin" : "Employee",
-            phone: "",
-            location: "",
-            bio: "",
-          };
-          onAuthenticated(nextUser);
+            otp,
+            issueResetToken: true,
+          });
+          setResetToken(data.resetToken || "");
           setResetOtpStep(false);
+          setResetPasswordStep(true);
           setOtp("");
+          setStatus({
+            type: "success",
+            message: "OTP verified! Set your new password below.",
+          });
         } catch (err) {
           setStatus({
             type: "error",
@@ -648,7 +700,57 @@ export default function AuthForm({ isDark, onAuthenticated }) {
               </div>
             )}
 
-            {mode === "signin" && !resetOtpStep && (
+            {mode === "signin" && resetPasswordStep && (
+              <div className="space-y-3 pt-2">
+                <div>
+                  <label className={labelClass}>New Password</label>
+                  <input
+                    type="password"
+                    required
+                    value={newPassword}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      if (status) setStatus(null);
+                    }}
+                    placeholder="Enter new password"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Confirm New Password</label>
+                  <input
+                    type="password"
+                    required
+                    value={confirmNewPassword}
+                    onChange={(e) => {
+                      setConfirmNewPassword(e.target.value);
+                      if (status) setStatus(null);
+                    }}
+                    placeholder="Confirm new password"
+                    className={inputClass}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetPasswordStep(false);
+                    setResetToken("");
+                    setNewPassword("");
+                    setConfirmNewPassword("");
+                    setStatus(null);
+                  }}
+                  className={`text-xs cursor-pointer ${
+                    isDark
+                      ? "text-slate-400 hover:text-white"
+                      : "text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  ← Back to Login
+                </button>
+              </div>
+            )}
+
+            {mode === "signin" && !resetOtpStep && !resetPasswordStep && (
               <div className="space-y-2">
                 <div className="flex justify-end">
                   <button

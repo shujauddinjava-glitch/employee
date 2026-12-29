@@ -31,8 +31,12 @@ export function sendOtp({ email, name }) {
 }
 
 //verify
-export function verifyOtp({ email, otp }) {
-  return postJson("/api/auth/verify-otp", { email, otp });
+export function verifyOtp({ email, otp, issueResetToken }) {
+  return postJson("/api/auth/verify-otp", { email, otp, issueResetToken });
+}
+
+export function resetPassword({ token, password }) {
+  return postJson("/api/auth/reset-password", { token, password });
 }
 
 //authentication

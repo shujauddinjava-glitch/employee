@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { verifyOtp } from "@/lib/otpStore";
 import { prisma } from "@/lib/prisma";
 import { resolveSessionRole } from "@/lib/roles";
+import { createResetToken } from "@/lib/resetTokenStore";
 import { notifyUnauthorizedAdminAttempt } from "@/lib/adminAlert";
 
 export async function POST(request) {
   try {
-    const { email, otp, loginRole } = await request.json();
+    const { email, otp, loginRole, issueResetToken } = await request.json();
 
     if (!email || !otp) {
       return NextResponse.json(
@@ -69,6 +70,15 @@ export async function POST(request) {
           location: "",
           bio: "",
         },
+      });
+    }
+
+    if (issueResetToken) {
+      const resetToken = await createResetToken(email);
+      return NextResponse.json({
+        success: true,
+        message: "OTP verified! Please set your new password.",
+        resetToken,
       });
     }
 
