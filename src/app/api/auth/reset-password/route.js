@@ -27,7 +27,7 @@ export async function POST(request) {
       );
     }
 
-    const result = consumeResetToken(token);
+    const result = await consumeResetToken(token);
     if (!result.valid) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }

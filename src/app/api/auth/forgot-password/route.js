@@ -39,7 +39,7 @@ export async function POST(request) {
       );
     }
 
-    const token = createResetToken(normalizedEmail);
+    const token = await createResetToken(normalizedEmail);
     const resetUrl = `${request.nextUrl.origin}/reset-password?token=${token}`;
     const resend = new Resend(apiKey);
     const fromEmail =

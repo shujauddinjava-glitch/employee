@@ -1,24 +1,26 @@
 import { randomBytes } from "crypto";
+import { prisma } from "@/lib/prisma";
 
-const globalForReset = globalThis;
-
-if (!globalForReset.__resetTokenStore) {
-  globalForReset.__resetTokenStore = new Map();
-}
-
-const resetTokenStore = globalForReset.__resetTokenStore;
-
-export function createResetToken(email, ttlMs = 15 * 60 * 1000) {
+export async function createResetToken(email, ttlMs = 15 * 60 * 1000) {
   const token = randomBytes(32).toString("hex");
-  resetTokenStore.set(token, {
-    email: email.trim().toLowerCase(),
-    expiresAt: Date.now() + ttlMs,
+  const normalizedEmail = email.trim().toLowerCase();
+  const expiresAt = new Date(Date.now() + ttlMs);
+
+  await prisma.passwordResetToken.create({
+    data: {
+      token,
+      email: normalizedEmail,
+      expiresAt,
+    },
   });
+
   return token;
 }
 
-export function consumeResetToken(token) {
-  const record = resetTokenStore.get(token);
+export async function consumeResetToken(token) {
+  const record = await prisma.passwordResetToken.findUnique({
+    where: { token },
+  });
 
   if (!record) {
     return {
@@ -27,14 +29,16 @@ export function consumeResetToken(token) {
     };
   }
 
-  if (Date.now() > record.expiresAt) {
-    resetTokenStore.delete(token);
+  await prisma.passwordResetToken
+    .delete({ where: { token } })
+    .catch(() => {});
+
+  if (new Date() > record.expiresAt) {
     return {
       valid: false,
       error: "Password reset link has expired. Please request a new one.",
     };
   }
 
-  resetTokenStore.delete(token);
   return { valid: true, email: record.email };
 }
