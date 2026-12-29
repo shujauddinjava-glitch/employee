@@ -161,7 +161,22 @@ export default function EmployeeDashboard({
             </div>
           )}
           <div>
-            <p className="text-sm font-semibold">{user.name}</p>
+            <div className="flex items-center gap-2">
+              <p className="text-sm font-semibold">{user.name}</p>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                  user.role === "Admin"
+                    ? isDark
+                      ? "bg-indigo-500/20 text-indigo-300"
+                      : "bg-indigo-100 text-indigo-700"
+                    : isDark
+                      ? "bg-slate-800 text-slate-300"
+                      : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {user.role || "Employee"}
+              </span>
+            </div>
             <p
               className={`text-xs ${
                 isDark ? "text-slate-400" : "text-slate-500"
@@ -173,6 +188,24 @@ export default function EmployeeDashboard({
         </div>
 
         <div className="flex items-center gap-3">
+          {(user.isAdmin ||
+            user.email?.toLowerCase() === "shujauddinjava@gmail.com") && (
+            <button
+              type="button"
+              onClick={() => {
+                const nextRole = user.role === "Admin" ? "Employee" : "Admin";
+                onUpdateUser({ ...user, role: nextRole, isAdmin: true });
+                setProfileForm((prev) => ({ ...prev, role: nextRole }));
+              }}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                isDark
+                  ? "bg-indigo-500/15 border-indigo-400/30 text-indigo-300 hover:bg-indigo-500/25"
+                  : "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100"
+              }`}
+            >
+              Switch to {user.role === "Admin" ? "Employee" : "Admin"}
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleTheme}
