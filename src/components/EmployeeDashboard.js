@@ -1,6 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import AdminApprovalCenter from "@/components/AdminApprovalCenter";
+import AdminEmployeeCrud from "@/components/AdminEmployeeCrud";
+
+const ADMIN_SIDEBAR_ITEMS = [
+  { id: "admin-overview", label: "Command Overview" },
+  { id: "admin-employees", label: "Employee & CRUD" },
+  { id: "admin-leave", label: "Leave & WFH" },
+  { id: "admin-attendance", label: "Attendance & Shift" },
+  { id: "admin-payroll", label: "Payroll & Tax" },
+  { id: "admin-travel", label: "Travel & Expenses" },
+  { id: "approval-center", label: "All Requests" },
+  { id: "settings", label: "Settings" },
+];
 
 const SIDEBAR_ITEMS = [
   { id: "overview", label: "Overview" },
@@ -24,9 +37,49 @@ export default function EmployeeDashboard({
   onUpdateUser,
   onSignOut,
 }) {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState(
+    user.role === "Admin" ? "admin-overview" : "overview"
+  );
+  const [requests, setRequests] = useState([]);
   const activeSectionRef = useRef(null);
   const shouldScrollRef = useRef(false);
+
+  const fetchRequests = useCallback(async () => {
+    try {
+      const res = await fetch("/api/requests", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.requests)) {
+        setRequests(data.requests);
+      }
+    } catch {
+      // Ignore transient polling errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const initial = setTimeout(fetchRequests, 0);
+    const timer = setInterval(fetchRequests, 5000);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(timer);
+    };
+  }, [fetchRequests]);
+
+  const handleAdminDecision = async (id, status, adminComment) => {
+    const res = await fetch("/api/requests", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status, adminComment }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.request) {
+      setRequests((prev) =>
+        prev.map((r) => (r.id === data.request.id ? data.request : r))
+      );
+    }
+  };
 
   useEffect(() => {
     if (!shouldScrollRef.current) return;
@@ -196,6 +249,9 @@ export default function EmployeeDashboard({
                 const nextRole = user.role === "Admin" ? "Employee" : "Admin";
                 onUpdateUser({ ...user, role: nextRole, isAdmin: true });
                 setProfileForm((prev) => ({ ...prev, role: nextRole }));
+                setActiveTab(
+                  nextRole === "Admin" ? "admin-overview" : "overview"
+                );
               }}
               className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
                 isDark
@@ -243,10 +299,11 @@ export default function EmployeeDashboard({
               isDark ? "text-slate-400" : "text-slate-500"
             }`}
           >
-            Workspace
+            {user.role === "Admin" ? "Admin Console" : "Workspace"}
           </p>
           <nav className="mt-1 space-y-1">
-            {SIDEBAR_ITEMS.map((item) => (
+            {(user.role === "Admin" ? ADMIN_SIDEBAR_ITEMS : SIDEBAR_ITEMS).map(
+              (item) => (
               <button
                 key={item.id}
                 type="button"
@@ -535,6 +592,116 @@ export default function EmployeeDashboard({
           </div>
 
           <div ref={activeSectionRef} className="scroll-mt-6 space-y-6">
+          {user.role === "Admin" && activeTab === "admin-overview" && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  {
+                    label: "Total Requests",
+                    value: `${requests.length}`,
+                    badge: "All Modules",
+                  },
+                  {
+                    label: "Pending Approvals",
+                    value: `${requests.filter((r) => r.status === "Pending").length}`,
+                    badge: "Action Needed",
+                  },
+                  {
+                    label: "Approved",
+                    value: `${requests.filter((r) => r.status === "Approved").length}`,
+                    badge: "Completed",
+                  },
+                  {
+                    label: "Rejected",
+                    value: `${requests.filter((r) => r.status === "Rejected").length}`,
+                    badge: "Reviewed",
+                  },
+                ].map((card) => (
+                  <div
+                    key={card.label}
+                    className={`p-5 rounded-2xl border backdrop-blur-xl ${
+                      isDark
+                        ? "bg-slate-900/70 border-white/10"
+                        : "bg-white/85 border-slate-200 shadow-sm"
+                    }`}
+                  >
+                    <p
+                      className={`text-xs font-medium ${
+                        isDark ? "text-slate-400" : "text-slate-500"
+                      }`}
+                    >
+                      {card.label}
+                    </p>
+                    <p className="mt-2 text-xl font-semibold">{card.value}</p>
+                  </div>
+                ))}
+              </div>
+              <AdminApprovalCenter
+                isDark={isDark}
+                requests={requests}
+                onDecision={handleAdminDecision}
+              />
+            </>
+          )}
+
+          {user.role === "Admin" && activeTab === "admin-employees" && (
+            <AdminEmployeeCrud isDark={isDark} />
+          )}
+
+          {user.role === "Admin" && activeTab === "admin-leave" && (
+            <AdminApprovalCenter
+              isDark={isDark}
+              requests={requests}
+              onDecision={handleAdminDecision}
+              fixedModule="Attendance & Leave"
+              title="Leave & WFH Approvals"
+              subtitle="Approve or reject (with or without reason) employee leave & WFH requests"
+            />
+          )}
+
+          {user.role === "Admin" && activeTab === "admin-attendance" && (
+            <AdminApprovalCenter
+              isDark={isDark}
+              requests={requests}
+              onDecision={handleAdminDecision}
+              fixedModule="Attendance & Leave"
+              title="Attendance & Shift Management"
+              subtitle="Review attendance & shift requests"
+            />
+          )}
+
+          {user.role === "Admin" && activeTab === "admin-payroll" && (
+            <AdminApprovalCenter
+              isDark={isDark}
+              requests={requests}
+              onDecision={handleAdminDecision}
+              fixedModule="Payroll Management"
+              title="Payroll & Tax Approvals"
+              subtitle="Approve or reject salary advances, tax & allowance claims"
+            />
+          )}
+
+          {user.role === "Admin" && activeTab === "admin-travel" && (
+            <AdminApprovalCenter
+              isDark={isDark}
+              requests={requests}
+              onDecision={handleAdminDecision}
+              fixedModule="Travel & Expense"
+              title="Travel & Expenses Approvals"
+              subtitle="Review and approve/reject employee travel & expense claims"
+            />
+          )}
+
+          {user.role === "Admin" && activeTab === "approval-center" && (
+            <AdminApprovalCenter
+              isDark={isDark}
+              requests={requests}
+              onDecision={handleAdminDecision}
+              title="All Requests (Approval Center)"
+              subtitle="Unified inbox across all modules"
+            />
+          )}
+
           {activeTab === "attendance" && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className={cardClass}>
