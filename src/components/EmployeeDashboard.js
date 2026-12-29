@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const SIDEBAR_ITEMS = [
   { id: "overview", label: "Overview" },
@@ -25,6 +25,29 @@ export default function EmployeeDashboard({
   onSignOut,
 }) {
   const [activeTab, setActiveTab] = useState("overview");
+  const activeSectionRef = useRef(null);
+  const shouldScrollRef = useRef(false);
+
+  useEffect(() => {
+    if (!shouldScrollRef.current) return;
+    shouldScrollRef.current = false;
+    activeSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [activeTab]);
+
+  const handleSelectTab = (tabId) => {
+    if (tabId === activeTab) {
+      activeSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      return;
+    }
+    shouldScrollRef.current = true;
+    setActiveTab(tabId);
+  };
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
   const [profileForm, setProfileForm] = useState({
@@ -194,7 +217,7 @@ export default function EmployeeDashboard({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => handleSelectTab(item.id)}
                 className={`w-full text-left px-3 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                   activeTab === item.id
                     ? "bg-indigo-600 text-white shadow-sm"
@@ -210,7 +233,7 @@ export default function EmployeeDashboard({
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 space-y-6">
+        <main ref={activeSectionRef} className="flex-1 space-y-6 scroll-mt-6">
           <div>
             <h1 className="text-center text-2xl sm:text-3xl font-bold tracking-tight">
               WELCOME @{user.name}
