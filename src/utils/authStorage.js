@@ -27,7 +27,7 @@ export function clearEmployeeUser() {
   sessionStorage.removeItem("employeeUser");
 }
 
-// (!) hyphen and start+91  then  =10
+// (!) hyphen and start+91  
 export function isValid10DigitPhone(phone) {
   const cleaned = (phone || "").replace(/[\s-]/g, "").replace(/^\+91/, "");
   return /^\d{10}$/.test(cleaned);

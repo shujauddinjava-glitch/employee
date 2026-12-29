@@ -32,10 +32,23 @@ export async function POST(request) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    await prisma.user.update({
+    const hashedPassword = hashPassword(password);
+    const updatedUser = await prisma.user.upsert({
       where: { email: result.email },
-      data: { password: hashPassword(password) },
+      update: { password: hashedPassword },
+      create: {
+        email: result.email,
+        password: hashedPassword,
+        role: "Employee",
+      },
     });
+
+    await prisma.employee
+      .updateMany({
+        where: { email: result.email, userId: null },
+        data: { userId: updatedUser.id },
+      })
+      .catch(() => {});
 
     return NextResponse.json({
       success: true,
