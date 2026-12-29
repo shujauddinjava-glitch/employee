@@ -7,10 +7,16 @@ import AdminEmployeeCrud from "@/components/AdminEmployeeCrud";
 const ADMIN_SIDEBAR_ITEMS = [
   { id: "admin-overview", label: "Command Overview" },
   { id: "admin-employees", label: "Employee & CRUD" },
+  { id: "admin-profile-requests", label: "Profile & Bank Updates" },
   { id: "admin-leave", label: "Leave & WFH" },
   { id: "admin-attendance", label: "Attendance & Shift" },
   { id: "admin-payroll", label: "Payroll & Tax" },
   { id: "admin-travel", label: "Travel & Expenses" },
+  { id: "admin-performance", label: "Performance & Appraisals" },
+  { id: "admin-lms", label: "LMS & Training Approvals" },
+  { id: "admin-servicedesk", label: "Service Desk & Tickets" },
+  { id: "admin-onboarding", label: "Onboarding & Tasks" },
+  { id: "team", label: "Directory & Org Chart" },
   { id: "approval-center", label: "All Requests" },
   { id: "settings", label: "Settings" },
 ];
@@ -690,6 +696,97 @@ export default function EmployeeDashboard({
               title="Travel & Expenses Approvals"
               subtitle="Review and approve/reject employee travel & expense claims"
             />
+          )}
+
+          {user.role === "Admin" && activeTab === "admin-profile-requests" && (
+            <AdminApprovalCenter
+              isDark={isDark}
+              requests={requests}
+              onDecision={handleAdminDecision}
+              fixedModule="My Profile"
+              title="Profile & Bank Update Approvals"
+              subtitle="Approve or reject employee profile, bank, and tax detail updates"
+            />
+          )}
+
+          {user.role === "Admin" && activeTab === "admin-performance" && (
+            <AdminApprovalCenter
+              isDark={isDark}
+              requests={requests}
+              onDecision={handleAdminDecision}
+              fixedModule="Performance"
+              title="Performance & Appraisals"
+              subtitle="Review employee self-appraisals and performance feedback"
+            />
+          )}
+
+          {user.role === "Admin" && activeTab === "admin-lms" && (
+            <AdminApprovalCenter
+              isDark={isDark}
+              requests={requests}
+              onDecision={handleAdminDecision}
+              fixedModule="Learning & Dev (LMS)"
+              title="LMS & Training Approvals"
+              subtitle="Approve or reject employee course enrollment requests"
+            />
+          )}
+
+          {user.role === "Admin" && activeTab === "admin-servicedesk" && (
+            <AdminApprovalCenter
+              isDark={isDark}
+              requests={requests}
+              onDecision={handleAdminDecision}
+              fixedModule="Service Desk & Tickets"
+              title="Service Desk & Tickets"
+              subtitle="Triage and resolve IT/HR support tickets"
+            />
+          )}
+
+          {user.role === "Admin" && activeTab === "admin-onboarding" && (
+            <div className={cardClass}>
+              <h2 className="text-lg font-semibold">
+                Admin Onboarding &amp; Tasks
+              </h2>
+              <p
+                className={`text-xs mt-1 ${
+                  isDark ? "text-slate-400" : "text-slate-500"
+                }`}
+              >
+                Track new-hire onboarding readiness and pending admin actions
+              </p>
+              <ul className="mt-4 space-y-2.5 text-sm">
+                {[
+                  { title: "Verify new employee MongoDB accounts", done: true },
+                  { title: "Review pending approval inbox", done: requests.filter((r) => r.status === "Pending").length === 0 },
+                  { title: "Assign department & shift schedules", done: false },
+                  { title: "Audit payroll & tax compliance", done: false },
+                ].map((item) => (
+                  <li
+                    key={item.title}
+                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border ${
+                      isDark
+                        ? "bg-slate-800/50 border-white/5"
+                        : "bg-slate-50 border-slate-200"
+                    }`}
+                  >
+                    <span>{item.title}</span>
+                    <span
+                      className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
+                        item.done
+                          ? isDark
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : "bg-emerald-100 text-emerald-700"
+                          : isDark
+                            ? "bg-amber-500/15 text-amber-300"
+                            : "bg-amber-100 text-amber-700"
+                      }`}
+                    >
+                      {item.done ? "Done" : "Pending"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {user.role === "Admin" && activeTab === "approval-center" && (
